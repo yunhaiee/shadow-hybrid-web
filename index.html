@@ -15,31 +15,23 @@
           <span class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4a28 28 0 1 0 0 56a28 28 0 0 0 0-56Zm0 8v40a20 20 0 0 1 0-40Z" fill-rule="evenodd"/></svg>Shadow Hybrid</span>
           <span class="spacer"></span>
           <span class="device" id="device"></span>
-          <button class="pillbtn" id="prepare" hidden>Prepare on-device model</button>
+          <button class="pillbtn" id="prepare" hidden>Download</button>
         </header>
 
         <div class="log" id="thread">
-          <div class="intro">
-            <p class="hello">Don't decide what runs on-device. Let it prove it.</p>
-            <p class="muted lede">
-              New work runs on Gemini Nano in this browser and in the cloud at once. Pick the better answer blind.
-              Once on-device wins enough, that work moves on-device and keeps being spot-checked. Text with secrets never
-              leaves the device.
-            </p>
-          </div>
+          <p class="hello" id="hello">What should run on-device?</p>
           <div id="answer"></div>
         </div>
 
         <div class="tools">
           <div class="switch" id="kinds"></div>
-          <p class="small" id="instruction"></p>
           <div id="samples"></div>
         </div>
 
         <div class="composerwrap">
           <div class="composer">
             <div id="guard"></div>
-            <textarea id="input" rows="4" placeholder="Paste notes, an invoice, a request or an email"></textarea>
+            <textarea id="input" rows="4" placeholder="Paste text or pick a sample"></textarea>
             <div class="composerrow">
               <span class="route" id="route"></span>
               <span class="spacer"></span>
@@ -56,32 +48,26 @@
         <header class="top">
           <span class="tab on">Hybrid map</span>
           <span class="spacer"></span>
-          <button class="reset" id="reset">Reset records</button>
+          <span class="small" id="meta"></span>
+          <button class="reset" id="reset">Reset</button>
         </header>
         <main>
           <div class="stats" id="stats"></div>
 
           <div class="boardsec">
-            <div class="sechead"><h2>Where each kind of work runs</h2><span class="small" id="threshold"></span></div>
+            <div class="sechead"><h2>Work</h2><span class="small" id="threshold"></span></div>
             <div class="tablewrap">
               <table id="map">
-                <thead><tr><th>Kind of work</th><th>Runs</th><th>Blind votes</th><th class="right">On-device</th><th class="right">Cloud</th></tr></thead>
+                <thead><tr><th></th><th>Runs</th><th>Votes</th><th class="right">On-device</th><th class="right">Cloud</th></tr></thead>
                 <tbody></tbody>
               </table>
-            </div>
-            <div class="sharelabels">
-              <span><span class="state box">On-device</span> earned it</span>
-              <span><span class="state testing">Shadow</span> still proving it</span>
-              <span><span class="dot pass"></span> on-device won <span class="dot"></span> cloud won</span>
             </div>
           </div>
 
           <div class="boardsec">
-            <h2>What happened</h2>
+            <h2>Activity</h2>
             <ul class="events" id="log"></ul>
           </div>
-
-          <p class="small" id="meta"></p>
         </main>
       </section>
     </div>

@@ -15,7 +15,7 @@ let currentKind = KINDS[0].id;
 let busy = false;
 let deviceReady = "unavailable";
 let pending = null;
-let askHtml = "";
+let turn = null;
 let flashKind = null;
 
 function freshKind() {
@@ -45,10 +45,10 @@ function routeFor(kindId, text) {
 }
 
 const ROUTE = {
-  private: [`<span class="state blocked">Device only</span>`, "Private details found. Never sent to the cloud."],
-  shadow: [`<span class="state testing">Shadow</span>`, "Both answer. You pick blind."],
-  spot: [`<span class="state testing">Spot check</span>`, "Earned work, compared again."],
-  earned: [`<span class="state box">On-device</span>`, "Earned. Cloud only if the device can't run it."],
+  private: `<span class="state blocked">Device only</span>`,
+  shadow: `<span class="state testing">Shadow</span>`,
+  spot: `<span class="state testing">Spot check</span>`,
+  earned: `<span class="state box">On-device</span>`,
 };
 
 // ---------- Rendering ----------
@@ -59,8 +59,7 @@ function renderKinds() {
   const kind = kindOf(currentKind);
   $("#samples").innerHTML =
     kind.samples.map((s, i) => `<button class="try" data-sample="${i}">${esc(preview(s))}</button>`).join("") +
-    `<button class="try secret" data-sample="sensitive">Notes with a password and card number</button>`;
-  $("#instruction").textContent = kind.instruction;
+    `<button class="try secret" data-sample="sensitive">With secrets</button>`;
 }
 
 function preview(s) {
@@ -71,8 +70,7 @@ function preview(s) {
 function renderGuard() {
   const text = $("#input").value;
   const hits = scan(text);
-  const [pill, note] = ROUTE[routeFor(currentKind, text)];
-  $("#route").innerHTML = `${pill}<span>${esc(note)}</span>`;
+  $("#route").innerHTML = ROUTE[routeFor(currentKind, text)];
   if (!hits.length) {
     $("#guard").innerHTML = "";
     return;
@@ -84,7 +82,7 @@ function renderGuard() {
     pos = h.end;
   }
   html += esc(text.slice(pos));
-  $("#guard").innerHTML = `<p class="eyebrow">Stays on this device · found ${esc(labels.join(", "))}</p><div class="masked">${html}</div>`;
+  $("#guard").innerHTML = `<p class="eyebrow">${esc(labels.join(" · "))}</p><div class="masked">${html}</div>`;
 }
 
 function renderMap() {
@@ -92,7 +90,7 @@ function renderMap() {
     const s = state.kinds[k.id];
     const pill = s.status === "earned" ? `<span class="state box">On-device</span>` : `<span class="state testing">Shadow</span>`;
     const dots = s.history.slice(-10).map((w) => `<span class="dot ${w ? "pass" : ""}"></span>`).join("");
-    const votes = s.trials ? `<span class="dots">${dots}</span><span class="count">${s.wins}/${s.trials}</span>` : `<span class="count">No votes yet</span>`;
+    const votes = s.trials ? `<span class="dots">${dots}</span><span class="count">${s.wins}/${s.trials}</span>` : `<span class="count">—</span>`;
     return `<tr class="${flashKind === k.id ? "flash" : ""}">
       <td>${esc(k.label)}</td><td>${pill}</td><td>${votes}</td>
       <td class="right">${fmtMs(median(s.deviceMs))}</td><td class="right">${fmtMs(median(s.cloudMs))}</td></tr>`;
@@ -100,18 +98,18 @@ function renderMap() {
   flashKind = null;
   $("#stats").innerHTML = `
     <div><b>${state.avoided}</b><span>cloud calls avoided</span></div>
-    <div><b>${state.kept}</b><span>private requests kept on-device</span></div>
-    <div><b>${KINDS.filter((k) => state.kinds[k.id].status === "earned").length}/${KINDS.length}</b><span>kinds of work on-device</span></div>`;
-  $("#threshold").textContent = `Moves on-device after ${settings.earn_threshold} wins · spot check every ${settings.spot_check_every}`;
-  $("#log").innerHTML = state.log.map((l) => `<li><span class="t">${l.t}</span><span>${esc(l.text)}</span></li>`).join("") || `<li class="muted">Nothing yet. Pick a sample on the left and run it.</li>`;
+    <div><b>${state.kept}</b><span>secrets kept local</span></div>
+    <div><b>${KINDS.filter((k) => state.kinds[k.id].status === "earned").length}/${KINDS.length}</b><span>on-device</span></div>`;
+  $("#threshold").textContent = `${settings.earn_threshold} wins to move`;
+  $("#log").innerHTML = state.log.map((l) => `<li><span class="t">${l.t}</span><span>${esc(l.text)}</span></li>`).join("") || `<li class="muted">—</li>`;
 }
 
 function renderDevice() {
   const msg = {
-    available: "Gemini Nano ready on this device",
-    downloadable: "Gemini Nano not downloaded yet",
+    available: "Gemini Nano ready",
+    downloadable: "Gemini Nano",
     downloading: "Gemini Nano downloading",
-    unavailable: "No on-device model in this browser",
+    unavailable: "No on-device model",
   }[deviceReady] || deviceReady;
   $("#device").innerHTML = `<span class="dot ${deviceReady === "available" ? "pass" : ""}"></span>${esc(msg)}`;
   $("#prepare").hidden = deviceReady === "available" || deviceReady === "unavailable";
@@ -119,8 +117,21 @@ function renderDevice() {
 
 const renderAll = () => { renderKinds(); renderGuard(); renderMap(); renderDevice(); };
 
+function newTurn(text) {
+  const lines = text.split("\n");
+  const short = lines.slice(0, 3).join("\n") + (lines.length > 3 ? "\n…" : "");
+  $("#answer").querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+  $("#answer").querySelectorAll(".choices button").forEach((el) => el.remove());
+  $("#hello").hidden = true;
+  turn = document.createElement("div");
+  turn.className = "turn";
+  turn.innerHTML = `<div class="ask"><div class="bubble">${esc(short)}</div></div><div class="out"></div>`;
+  $("#answer").append(turn);
+}
+
 function show(html) {
-  $("#answer").innerHTML = askHtml + html;
+  if (turn) turn.querySelector(".out").innerHTML = html;
+  else $("#answer").innerHTML = html;
   const t = $("#thread");
   t.scrollTop = t.scrollHeight;
 }
@@ -141,9 +152,8 @@ async function onRun() {
   busy = true;
   pending = null;
   $("#run").disabled = true;
-  const lines = text.split("\n");
-  const short = lines.slice(0, 3).join("\n") + (lines.length > 3 ? "\n…" : "");
-  askHtml = `<div class="ask"><div class="bubble">${esc(short)}</div></div>`;
+  newTurn(text);
+  $("#input").value = "";
   show(`<div class="thinking"><span></span><span></span><span></span></div>`);
   try {
     if (route === "private") await runPrivate(kind, text);
@@ -167,11 +177,11 @@ async function runPrivate(kind, text) {
     state.kept++;
     state.avoided++;
     state.kinds[kind.id].deviceMs.push(r.ms);
-    log(`${kind.label}: private details found. Answered on-device in ${fmtMs(r.ms)}. Nothing was sent to the cloud.`);
-    show(single("On-device", r, "box") + `<p class="small">Private details found, so this ran on-device only. Nothing was sent to the cloud.</p>`);
+    log(`${kind.label} · secrets kept on-device · ${fmtMs(r.ms)}`);
+    show(single("On-device", r, "box"));
   } catch (e) {
-    log(`${kind.label}: private details found and no on-device model was available. Blocked. Nothing was sent.`);
-    show(`<p><span class="state blocked">Blocked</span></p><p class="small">This text has private details and the on-device model isn't available here, so it was not sent anywhere.</p>`);
+    log(`${kind.label} · secrets, no on-device model · blocked`);
+    show(`<p><span class="state blocked">Blocked</span> <span class="small">not sent</span></p>`);
   }
 }
 
@@ -181,10 +191,10 @@ async function runEarned(kind, text) {
   s.sinceSpot++;
   const onDevice = r.source !== "in_cloud";
   if (onDevice) { state.avoided++; s.deviceMs.push(r.ms); } else s.cloudMs.push(r.ms);
-  log(`${kind.label}: served ${onDevice ? "on-device" : "from the cloud because the device couldn't run it"} in ${fmtMs(r.ms)}.`);
+  log(`${kind.label} · ${onDevice ? "on-device" : "cloud fallback"} · ${fmtMs(r.ms)}`);
   show(
     single(onDevice ? "On-device" : "Cloud fallback", r, onDevice ? "box" : "cloud") +
-      `<div class="choices" id="feedback"><button data-feedback="ok">Looks right</button><button data-feedback="fix">I had to fix this</button></div>`
+      `<div class="choices" id="feedback"><button data-feedback="ok">Good</button><button data-feedback="fix">Needed a fix</button></div>`
   );
 }
 
@@ -195,14 +205,14 @@ async function runShadow(kind, text, isSpot) {
   if (cloud.status === "fulfilled") s.cloudMs.push(cloud.value.ms);
   if (dev.status === "rejected") {
     if (cloud.status === "rejected") throw cloud.reason;
-    log(`${kind.label}: on-device model unavailable, answered from the cloud. Not counted.`);
-    show(single("Cloud", cloud.value, "cloud") + `<p class="small">On-device model unavailable, so this doesn't count toward moving on-device.</p>`);
+    log(`${kind.label} · cloud only, no on-device model`);
+    show(single("Cloud", cloud.value, "cloud"));
     return;
   }
   s.deviceMs.push(dev.value.ms);
   if (cloud.status === "rejected") {
-    log(`${kind.label}: cloud failed, answered on-device. Not counted.`);
-    show(single("On-device", dev.value, "box") + `<p class="small">The cloud call failed, so there was nothing to compare.</p>`);
+    log(`${kind.label} · on-device only, cloud failed`);
+    show(single("On-device", dev.value, "box"));
     return;
   }
   const deviceIsA = Math.random() < 0.5;
@@ -210,15 +220,15 @@ async function runShadow(kind, text, isSpot) {
   const B = deviceIsA ? cloud.value : dev.value;
   pending = { kind, deviceIsA, dev: dev.value, cloud: cloud.value, isSpot };
   show(`
-    <p class="eyebrow">${isSpot ? "Spot check" : "Shadow"}. Which is better? You'll see which model wrote each after you pick.</p>
+    <p class="eyebrow">${isSpot ? "Spot check" : "Which is better?"}</p>
     <div class="pair">
       <div id="cardA"><p class="eyebrow">A <span class="reveal"></span></p><div class="reply">${esc(A.text)}</div></div>
       <div id="cardB"><p class="eyebrow">B <span class="reveal"></span></p><div class="reply">${esc(B.text)}</div></div>
     </div>
     <div class="choices" id="vote">
-      <button data-vote="A">A is better</button>
-      <button data-vote="B">B is better</button>
-      <button data-vote="both">Both are fine</button>
+      <button data-vote="A">A</button>
+      <button data-vote="B">B</button>
+      <button data-vote="both">Both fine</button>
       <button data-vote="neither">Neither</button>
     </div>`);
 }
@@ -237,20 +247,20 @@ function onVote(vote) {
   $("#cardA .reveal").innerHTML = tag(deviceIsA, deviceIsA ? dev : cloud);
   $("#cardB .reveal").innerHTML = tag(!deviceIsA, deviceIsA ? cloud : dev);
   $(deviceIsA ? "#cardA" : "#cardB").classList.add("is-device");
-  let note = deviceWon ? "The on-device answer was good enough." : "The cloud answer was better.";
+  let note = deviceWon ? "On-device won" : "Cloud won";
 
   if (isSpot) {
     s.sinceSpot = 0;
-    if (deviceWon) log(`${kind.label}: spot check passed. Stays on-device.`);
-    else { demote(kind, "failed a spot check"); note += " Moved back to shadow."; }
+    if (deviceWon) log(`${kind.label} · spot check passed`);
+    else { demote(kind, "spot check failed"); note += " · back to shadow"; }
   } else {
-    log(`${kind.label}: on-device ${deviceWon ? "won" : "lost"} a blind vote (${s.wins}/${s.trials}).`);
+    log(`${kind.label} · ${deviceWon ? "on-device won" : "cloud won"} · ${s.wins}/${s.trials}`);
     if (s.wins >= settings.earn_threshold && s.wins / s.trials >= 2 / 3) {
       s.status = "earned";
       s.sinceSpot = 0;
       flashKind = kind.id;
-      log(`${kind.label}: moved on-device after ${s.wins} wins in ${s.trials} blind votes.`);
-      note += ` <strong>${esc(kind.label)} now runs on-device.</strong>`;
+      log(`${kind.label} · moved on-device`);
+      note += ` · <strong>now on-device</strong>`;
     }
   }
   $("#vote").innerHTML = `<span class="note">${note}</span>`;
@@ -261,14 +271,14 @@ function onVote(vote) {
 
 function demote(kind, why) {
   state.kinds[kind.id] = { ...freshKind(), deviceMs: state.kinds[kind.id].deviceMs, cloudMs: state.kinds[kind.id].cloudMs };
-  log(`${kind.label}: ${why}. Moved back to shadow and its votes were cleared.`);
+  log(`${kind.label} · ${why} · back to shadow`);
 }
 
 function onFeedback(ok) {
   const kind = kindOf(currentKind);
-  if (ok) log(`${kind.label}: on-device answer confirmed.`);
-  else demote(kind, "an answer needed fixing");
-  $("#feedback").innerHTML = `<span class="note">${ok ? "Noted." : "Moved back to shadow."}</span>`;
+  if (ok) log(`${kind.label} · confirmed`);
+  else demote(kind, "needed a fix");
+  $("#feedback").innerHTML = `<span class="note">${ok ? "Thanks" : "Back to shadow"}</span>`;
   renderGuard();
   renderMap();
   persist();
@@ -280,10 +290,7 @@ document.addEventListener("click", async (e) => {
   if (!t) return;
   if (t.dataset.kind) {
     currentKind = t.dataset.kind;
-    pending = null;
-    askHtml = "";
     $("#input").value = "";
-    $("#answer").innerHTML = "";
     renderAll();
   } else if (t.dataset.sample) {
     $("#input").value = t.dataset.sample === "sensitive" ? SENSITIVE_SAMPLE : kindOf(currentKind).samples[+t.dataset.sample];
@@ -295,15 +302,17 @@ document.addEventListener("click", async (e) => {
   else if (t.id === "reset") {
     if (!confirm("Clear every record and start learning again?")) return;
     state = freshState();
-    log("Records cleared.");
-    askHtml = "";
+    log("Reset");
+    turn = null;
+    pending = null;
     $("#answer").innerHTML = "";
+    $("#hello").hidden = false;
     renderAll();
     persist();
   } else if (t.id === "prepare") {
     t.disabled = true;
     try {
-      await fb.prepareDevice((p) => ($("#device").textContent = `Downloading Gemini Nano ${Math.round(p * 100)}%`));
+      await fb.prepareDevice((p) => ($("#device").textContent = `Gemini Nano ${Math.round(p * 100)}%`));
     } catch (err) { console.warn(err); }
     deviceReady = await fb.deviceAvailability();
     t.disabled = false;
@@ -327,6 +336,6 @@ $("#input").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.met
     show(`<p class="error">${esc(e.message)}</p>`);
   }
   deviceReady = await fb.deviceAvailability();
-  $("#meta").textContent = `Policy from ${settings.source} · records saved in ${fb.storageLabel()}`;
+  $("#meta").textContent = fb.storageLabel() === "Firestore" ? "Synced" : "Local";
   renderAll();
 })();

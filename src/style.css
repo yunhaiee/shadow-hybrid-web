@@ -32,7 +32,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* Ask side */
 .log { flex: 1; overflow-y: auto; padding: 8px 24px 20px; display: flex; flex-direction: column; gap: 20px; }
-.intro { margin-top: auto; }
+
 .hello { font-size: 34px; font-weight: 400; line-height: 1.15; letter-spacing: -.03em; margin: 0 0 10px; max-width: 560px; }
 .lede { margin: 0; max-width: 560px; font-size: 14.5px; }
 #answer { display: flex; flex-direction: column; gap: 14px; }
@@ -132,3 +132,12 @@ td:first-child { white-space: nowrap; }
   .hello { font-size: 28px; }
 }
 @media (max-width: 520px) { .pair { grid-template-columns: 1fr; } .stats b { font-size: 30px; } }
+
+/* Chat thread */
+.hello { margin-top: auto; }
+.hello[hidden] { display: none; }
+#answer { gap: 28px; }
+#answer:not(:empty) { margin-top: auto; }
+.turn { display: flex; flex-direction: column; gap: 12px; }
+.out { display: flex; flex-direction: column; gap: 12px; }
+.tools { display: flex; flex-direction: column; gap: 10px; }

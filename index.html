@@ -5,60 +5,86 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Shadow Hybrid</title>
     <meta name="description" content="Let the on-device model earn each kind of work before it leaves the cloud." />
+    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
   </head>
   <body>
-    <main>
-      <header>
-        <p class="eyebrow">Shadow Hybrid · Firebase AI Logic</p>
-        <h1>Don't decide what runs on-device.<br />Let it prove it.</h1>
-        <p class="lede">
-          Every new kind of work runs on Gemini Nano in your browser and in the cloud at the same time. You pick the better
-          answer without knowing which is which. Once on-device wins enough, that kind of work moves on-device and keeps
-          getting spot-checked. Text with secrets never leaves the device.
-        </p>
-        <p class="device" id="device"></p>
-        <button class="btn ghost" id="prepare" hidden>Prepare on-device model</button>
-      </header>
+    <div class="stage">
+      <!-- Left: ask -->
+      <section class="chat">
+        <header class="top">
+          <span class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4a28 28 0 1 0 0 56a28 28 0 0 0 0-56Zm0 8v40a20 20 0 0 1 0-40Z" fill-rule="evenodd"/></svg>Shadow Hybrid</span>
+          <span class="spacer"></span>
+          <span class="device" id="device"></span>
+          <button class="pillbtn" id="prepare" hidden>Prepare on-device model</button>
+        </header>
 
-      <section>
-        <p class="eyebrow">1 · Kind of work</p>
-        <div class="tabs" id="kinds"></div>
-        <p class="instruction" id="instruction"></p>
+        <div class="log" id="thread">
+          <div class="intro">
+            <p class="hello">Don't decide what runs on-device. Let it prove it.</p>
+            <p class="muted lede">
+              New work runs on Gemini Nano in this browser and in the cloud at once. Pick the better answer blind.
+              Once on-device wins enough, that work moves on-device and keeps being spot-checked. Text with secrets never
+              leaves the device.
+            </p>
+          </div>
+          <div id="answer"></div>
+        </div>
+
+        <div class="tools">
+          <div class="switch" id="kinds"></div>
+          <p class="small" id="instruction"></p>
+          <div id="samples"></div>
+        </div>
+
+        <div class="composerwrap">
+          <div class="composer">
+            <div id="guard"></div>
+            <textarea id="input" rows="4" placeholder="Paste notes, an invoice, a request or an email"></textarea>
+            <div class="composerrow">
+              <span class="route" id="route"></span>
+              <span class="spacer"></span>
+              <button id="run" aria-label="Run" title="Run (⌘↵)">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
       </section>
 
-      <section>
-        <p class="eyebrow">2 · Request</p>
-        <div class="samples" id="samples"></div>
-        <textarea id="input" rows="7" placeholder="Paste notes, an invoice, a request or an email…"></textarea>
-        <div id="guard"></div>
-        <p class="route" id="route"></p>
-        <button class="btn" id="run">Run <span class="kbd">⌘↵</span></button>
-      </section>
+      <!-- Right: what each kind of work has earned -->
+      <section class="dash">
+        <header class="top">
+          <span class="tab on">Hybrid map</span>
+          <span class="spacer"></span>
+          <button class="reset" id="reset">Reset records</button>
+        </header>
+        <main>
+          <div class="stats" id="stats"></div>
 
-      <section>
-        <p class="eyebrow">3 · Answer</p>
-        <div id="answer"></div>
-      </section>
+          <div class="boardsec">
+            <div class="sechead"><h2>Where each kind of work runs</h2><span class="small" id="threshold"></span></div>
+            <div class="tablewrap">
+              <table id="map">
+                <thead><tr><th>Kind of work</th><th>Runs</th><th>Blind votes</th><th class="right">On-device</th><th class="right">Cloud</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="sharelabels">
+              <span><span class="state box">On-device</span> earned it</span>
+              <span><span class="state testing">Shadow</span> still proving it</span>
+              <span><span class="dot pass"></span> on-device won <span class="dot"></span> cloud won</span>
+            </div>
+          </div>
 
-      <section>
-        <p class="eyebrow">Hybrid map · what each kind of work has earned</p>
-        <div class="stats" id="stats"></div>
-        <table id="map">
-          <thead><tr><th>Kind of work</th><th>Runs</th><th class="num">On-device wins</th><th class="num">On-device median</th><th class="num">Cloud median</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </section>
+          <div class="boardsec">
+            <h2>What happened</h2>
+            <ul class="events" id="log"></ul>
+          </div>
 
-      <section>
-        <p class="eyebrow">What happened</p>
-        <ul class="log" id="log"></ul>
+          <p class="small" id="meta"></p>
+        </main>
       </section>
-
-      <footer>
-        <span id="meta"></span>
-        <button class="link" id="reset">Reset records</button>
-      </footer>
-    </main>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

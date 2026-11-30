@@ -57,5 +57,5 @@ firebase-ai-logic, gemini-nano, gemini, chrome-prompt-api, firebase-app-check, f
 
 ## Links
 - Repo: https://github.com/yunhaiee/shadow-hybrid-web
-- Live demo: https://<project>.web.app
+- Live demo: https://shadow-hybrid.web.app
 - Video: https://youtu.be/<id>

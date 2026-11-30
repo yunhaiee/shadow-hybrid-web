@@ -56,6 +56,6 @@ This is a web rebuild of a Python prototype from early November 2026 that compar
 firebase-ai-logic, gemini-nano, gemini, chrome-prompt-api, firebase-app-check, firebase-remote-config, firebase-authentication, cloud-firestore, firebase-hosting, javascript, vite
 
 ## Links
-- Repo: https://github.com/<you>/shadow-hybrid-web
+- Repo: https://github.com/yunhaiee/shadow-hybrid-web
 - Live demo: https://<project>.web.app
 - Video: https://youtu.be/<id>

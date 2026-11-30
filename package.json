@@ -1,0 +1,19 @@
+{
+  "name": "shadow-hybrid-web",
+  "version": "1.0.0",
+  "description": "Let the on-device model earn each kind of work. Firebase AI Logic hybrid inference.",
+  "scripts": {
+    "dev": "vite --port 5173",
+    "build": "vite build",
+    "preview": "vite preview",
+    "deploy": "vite build && npx -y firebase-tools@latest deploy --only hosting,firestore:rules"
+  },
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "firebase": "^13.4.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
+  }
+}
